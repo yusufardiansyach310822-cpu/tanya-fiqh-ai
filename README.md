@@ -32,8 +32,16 @@ Cocok di Render, Railway, Fly.io, atau VPS yang menjalankan Node.js.
 - **Privasi:** pada paket gratis, menurut ketentuan Google, isi pertanyaan dapat dipakai untuk meningkatkan produk Google. Beri tahu pengunjung agar tidak menulis data pribadi di pertanyaan.
 - Pembatas per IP tersimpan di memori server, jadi reset saat server restart.
 
-## Memperbarui basis data terverifikasi
-Edit array `DB` di `public/index.html`. Tambahkan entri hanya setelah dalil dan nomor haditsnya dicek ke kitab atau Dorar.net.
+## Struktur konten (tema → sub tema → pertanyaan)
+Konten ada di `public/data/*.js`, bukan lagi di dalam `index.html`. Spesifikasi lengkap dan aturan isi ada di `tools/SPEC.md`.
+
+- Satu file boleh memuat satu atau beberapa sub tema; beberapa file boleh memakai `id` tema yang sama dan akan digabung otomatis.
+- Setelah menambah atau mengedit konten, jalankan `node tools/validate.mjs` (harus menampilkan VALID).
+- File data baru harus didaftarkan dengan satu baris `<script src="data/nama-file.js"></script>` di `public/index.html`, di atas blok `<script>` utama.
+- Urutan tema dan sub tema diatur oleh `THEME_ORDER` dan `SUB_ORDER` di `index.html`. Warna kartu diatur di `THEME_COLOR`.
+- Entri bertanda `cek: true` menampilkan peringatan "perlu dicek ulang". Ubah menjadi `false` hanya setelah dalilnya diperiksa ke kitab asli atau Dorar.net, atau direview ustadz.
+
+Isi saat ini: Fiqh Ibadah (7 sub tema), Fiqh Muamalah (5), Pernikahan & Keluarga (5), Fiqh Kontemporer (5), dan Adab & Amalan yang Diperselisihkan (2). Fiqh Jinayah, Fiqh Siyasiyah, dan Makanan & Minuman tampil sebagai "Segera hadir".
 
 ## Catatan penting
 AI bisa keliru mengutip walau sudah diberi aturan ketat, dan model gratis cenderung lebih rawan daripada yang besar. Karena itu jawaban AI diberi label dan peringatan. Sebaiknya ada ustadz yang mereview secara berkala.

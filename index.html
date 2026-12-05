@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanya Fiqh Sunnah – Rujukan Al-Qur'an & Sunnah</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#0f7a4d; --green-d:#0a5a39; --green-l:#e6f6ee;
+  --gold:#e0a21b; --gold-l:#fff4d6; --sky:#bfe6ff; --cream:#fffaf0;
+  --ink:#1d2b24; --muted:#5d6f66; --card:#ffffff; --danger:#b4432b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.65}
+.ar{font-family:'Amiri',serif;direction:rtl;text-align:right;font-size:1.55rem;line-height:2.1;color:#0a3d28}
+
+/* HERO */
+.hero{position:relative;overflow:hidden;text-align:center;padding:56px 18px 110px;
+  background:linear-gradient(180deg,#8fd3ff 0%,#cfeeff 38%,#fff1c9 72%,#fffaf0 100%)}
+.rays{position:absolute;left:50%;top:150px;width:900px;height:900px;margin-left:-450px;opacity:.55;
+  background:repeating-conic-gradient(from 0deg,rgba(255,215,100,.55) 0deg 6deg,transparent 6deg 16deg);
+  border-radius:50%;animation:spin 90s linear infinite;
+  -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 68%);mask-image:radial-gradient(circle,#000 0%,transparent 68%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sun{position:relative;width:110px;height:110px;margin:0 auto 14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff7c2,#ffd24d 55%,#f2a20f);
+  box-shadow:0 0 0 14px rgba(255,210,77,.25),0 0 0 32px rgba(255,210,77,.15),0 0 70px 20px rgba(255,200,60,.55);animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.hero>*{position:relative}
+.hero>.rays,.hero>.wave{position:absolute}
+.bismillah{font-family:'Amiri',serif;font-size:2.1rem;color:var(--green-d);direction:rtl}
+.hero h1{font-size:clamp(1.7rem,6vw,2.7rem);font-weight:700;color:var(--green-d);margin:6px 0 4px;line-height:1.25}
+.hero h1 span{color:#c98a00}
+.salam{font-weight:600;color:#7a5600;margin-bottom:6px}
+.hero p.lead{max-width:640px;margin:0 auto;color:#35493f}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.badge{background:rgba(255,255,255,.8);border:1px solid #f0d58a;border-radius:999px;padding:5px 13px;font-size:.78rem;font-weight:600;color:var(--green-d)}
+.wave{position:absolute;bottom:-1px;left:0;width:100%;height:70px}
+
+main{max-width:880px;margin:0 auto;padding:0 16px 60px}
+
+/* ASK */
+.ask{margin-top:-62px;position:relative;background:var(--card);border-radius:22px;padding:22px;
+  box-shadow:0 14px 40px rgba(15,122,77,.18);border:2px solid #f3dfa0}
+.ask h2{font-size:1.15rem;color:var(--green-d);margin-bottom:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{flex:1;min-width:200px;padding:14px 16px;border-radius:14px;border:2px solid #d8e9df;font:inherit;outline:none;background:#fbfffd}
+.row input:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(15,122,77,.12)}
+.btn{background:linear-gradient(135deg,var(--green),#17a56a);color:#fff;border:0;border-radius:14px;padding:14px 24px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(15,122,77,.3);transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--gold-l);border:1px solid #f0d58a;color:#7a5600;border-radius:999px;padding:6px 13px;font-size:.8rem;cursor:pointer;font-family:inherit;transition:.2s}
+.chip:hover{background:var(--gold);color:#fff}
+
+/* CONCEPT */
+.sec-title{text-align:center;margin:44px 0 18px;font-size:1.35rem;color:var(--green-d)}
+.sec-title small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.cc{background:var(--card);border-radius:18px;padding:18px;border-top:5px solid var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.cc .ic{font-size:1.8rem}
+.cc h3{font-size:1rem;color:var(--green-d);margin:4px 0}
+.cc p{font-size:.88rem;color:var(--muted)}
+
+/* ANSWER */
+#answer{margin-top:28px}
+.ans{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.08);animation:rise .5s ease}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.ans-h{background:linear-gradient(135deg,var(--green-d),var(--green));color:#fff;padding:18px 22px}
+.ans-h small{opacity:.85}
+.ans-h h2{font-size:1.2rem}
+.ans-b{padding:20px 22px}
+.short{background:var(--green-l);border-right:0;border-left:5px solid var(--green);padding:14px 16px;border-radius:12px;font-weight:500;margin-bottom:18px}
+.lbl{font-weight:700;color:var(--green-d);margin:20px 0 8px;display:flex;align-items:center;gap:8px}
+.lbl::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#f0d58a,transparent)}
+.dalil{border:1px solid #e9dfbd;background:#fffdf5;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;background:var(--green);color:#fff;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.tag.h{background:#c98a00}
+.dalil .tr{font-size:.93rem}
+.dalil .ref{margin-top:8px;font-size:.8rem;color:#7a5600;font-weight:600}
+ul.pts{padding-left:20px;font-size:.93rem}
+ul.pts li{margin-bottom:6px}
+.khilaf{background:#fff4ee;border-left:5px solid #e08a4b;padding:12px 15px;border-radius:12px;font-size:.9rem}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:.8rem;text-decoration:none;background:var(--green-l);color:var(--green-d);padding:6px 12px;border-radius:999px;font-weight:600;border:1px solid #bfe3cf}
+.links a:hover{background:var(--green);color:#fff}
+.warn{margin-top:18px;font-size:.78rem;color:var(--muted);background:#f6f6f2;border-radius:10px;padding:10px 13px}
+.rel{margin-top:14px}
+.none{background:#fff;border:2px dashed #e0a21b;border-radius:22px;padding:24px;text-align:center;animation:rise .5s ease}
+.none h2{color:#9a6a00;margin-bottom:8px}
+.none p{color:var(--muted);font-size:.93rem;margin-bottom:12px}
+
+/* AI */
+.btn.ai{background:linear-gradient(135deg,#c98a00,#e0a21b);box-shadow:0 6px 16px rgba(201,138,0,.3)}
+.btn:disabled{opacity:.6;cursor:wait}
+.aiwarn{background:#fff4d6;border-left:5px solid #e0a21b;border-radius:12px;padding:11px 14px;font-size:.85rem;margin-bottom:14px;color:#6b4b00}
+.aibody p{margin-bottom:10px;font-size:.95rem}
+.aibody .lbl{margin-top:18px}
+.aibody .dalil{font-size:.92rem}
+.aibody ul.pts{margin-bottom:8px}
+.dots{color:var(--muted);font-style:italic;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.4}}
+.hint{font-size:.78rem;color:var(--muted);margin-top:10px}
+/* BROWSE */
+.bc{font-size:.88rem;margin-bottom:14px;color:var(--muted)}
+.bc button{background:none;border:0;color:var(--green-d);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.tcard{background:#fff;border:0;border-radius:20px;padding:0;text-align:left;cursor:pointer;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08);font:inherit;color:var(--ink);transition:.25s}
+.tcard:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.15)}
+.tcard .top{background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#fff));padding:16px 18px;font-size:2rem;line-height:1.2}
+.tcard .bd{padding:14px 18px 18px}
+.tcard h3{color:var(--tc);font-size:1.05rem;margin-bottom:2px}
+.tcard p{font-size:.84rem;color:var(--muted);margin:4px 0 10px}
+.tcard .meta{font-size:.76rem;font-weight:600;color:var(--tc)}
+.tcard.soon{opacity:.7;cursor:default;border:2px dashed #d8cfa8;box-shadow:none}
+.tcard.soon:hover{transform:none;box-shadow:none}
+.qlist{display:flex;flex-direction:column;gap:8px}
+.qitem{background:#fff;border:1px solid #e3efe8;border-left:5px solid var(--tc);border-radius:12px;padding:12px 14px;text-align:left;font:inherit;font-size:.92rem;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:.2s}
+.qitem:hover{background:var(--green-l);transform:translateX(3px)}
+.qitem .ck{font-size:.7rem;color:#9a6a00;white-space:nowrap;background:var(--gold-l);border-radius:999px;padding:2px 8px}
+/* TOPICS */
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.topic{background:#fff;border:1px solid #e3efe8;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;font-size:.86rem;text-align:left;color:var(--ink);transition:.2s}
+.topic:hover{border-color:var(--green);background:var(--green-l);transform:translateY(-2px)}
+
+footer{background:var(--green-d);color:#d6efe2;text-align:center;padding:26px 16px;font-size:.82rem}
+footer b{color:#ffe08a}
+.print{display:none}
+@media print{.hero,.ask,.chips,.topics,#browse,.sec-title,footer,.grid3{display:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="rays"></div>
+  <div class="sun"></div>
+  <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+  <div class="salam">Assalamu'alaikum warahmatullahi wabarakatuh</div>
+  <h1>Tanya Fiqh <span>Sunnah</span></h1>
+  <p class="lead">Selamat datang, semoga Allah mudahkan kita memahami agama ini di atas ilmu. Tanyakan masalah fiqh Anda, dan jawabannya akan disertai <b>dalil Al-Qur'an, hadits yang shahih, serta rujukan</b> yang bisa dicek ulang.</p>
+  <div class="badges">
+    <span class="badge">📖 Al-Qur'an</span><span class="badge">✨ Hadits Shahih</span><span class="badge">🌿 Pemahaman Salafush Shalih</span><span class="badge">🔎 Rujukan Jelas</span><span class="badge" id="cnt"></span>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none"><path fill="#fffaf0" d="M0,40 C240,90 480,0 720,30 C960,60 1200,90 1440,35 L1440,80 L0,80 Z"/></svg>
+</header>
+
+<main>
+  <section class="ask" id="ask">
+    <h2>🕌 Apa yang ingin Anda tanyakan?</h2>
+    <div class="row">
+      <input id="q" type="text" placeholder="Contoh: Bagaimana hukum qunut Subuh?" autocomplete="off">
+      <button class="btn" id="go">Cari Jawaban</button>
+      <button class="btn ai" id="goai" title="Tanyakan langsung ke AI">🤖 Tanya AI</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="hint">Topik terverifikasi dijawab dari basis data. Pertanyaan lain dijawab AI (belum diverifikasi ulama). Pertanyaan lanjutan akan mengingat percakapan sebelumnya.</div>
+  </section>
+
+  <div id="answer"></div>
+
+  <h2 class="sec-title" id="browse-title">📚 Jelajahi Topik Fiqh<small>Pilih tema besar, lalu sub tema, lalu pertanyaan yang sering ditanyakan</small></h2>
+  <div id="browse"></div>
+  <div class="hint" style="text-align:center;margin-top:12px">Tanda <b>⚠️ cek ulang</b> berarti ada rujukan atau nomor hadits yang perlu diperiksa lagi ke kitab asli sebelum dijadikan pegangan.</div>
+
+  <h2 class="sec-title">Bagaimana Website Ini Bekerja?<small>Konsep singkat agar Anda tenang dan tidak salah paham</small></h2>
+  <div class="grid3">
+    <div class="cc"><div class="ic">📜</div><h3>Dalil Lebih Dulu</h3><p>Jawaban berpatokan pada Al-Qur'an dan sunnah yang shahih, dipahami sebagaimana pemahaman para sahabat dan salafush shalih.</p></div>
+    <div class="cc"><div class="ic">🚫</div><h3>Hadits Dhaif Tidak Dipakai</h3><p>Hadits lemah tidak dijadikan hujjah. Bila disebut, hanya untuk menjelaskan mengapa ia tidak dipakai.</p></div>
+    <div class="cc"><div class="ic">🤝</div><h3>Jujur Bila Belum Ada</h3><p>Jika suatu pertanyaan belum ada jawaban terverifikasi di sini, website tidak akan asal menjawab. Anda diarahkan ke rujukan terpercaya.</p></div>
+  </div>
+
+</main>
+
+<footer>
+  <p><b>Penting:</b> Website ini adalah rujukan awal, bukan fatwa. Ia bukan pengganti ulama dan ustadz. Periksa ulang nomor hadits dan penilaiannya melalui kitab, <i>Dorar.net</i>, atau situs hadits terpercaya, dan tanyakan kepada ahli ilmu untuk masalah pribadi.</p>
+  <p style="margin-top:8px">Jika menemukan kesalahan kutipan, mohon dikoreksi agar bisa diperbaiki. Wallahu a'lam.</p>
+</footer>
+
+<script src="data/adab.js"></script>
+<script src="data/ibadah-2.js"></script>
+<script src="data/ibadah-puasa-haji.js"></script>
+<script src="data/ibadah-sunnah-zakat.js"></script>
+<script src="data/ibadah-thaharah-shalat.js"></script>
+<script src="data/keluarga-2.js"></script>
+<script src="data/keluarga-3.js"></script>
+<script src="data/keluarga.js"></script>
+<script src="data/kontemporer-1.js"></script>
+<script src="data/kontemporer-2.js"></script>
+<script src="data/kontemporer-3.js"></script>
+<script src="data/muamalah-2.js"></script>
+<script src="data/muamalah.js"></script>
+<script>
+/* ===== DATA (dibaca dari public/data/*.js) ===== */
+const THEME_ORDER=['ibadah','muamalah','keluarga','kontemporer','adab'];
+const SUB_ORDER=['thaharah','shalat','shalatsunnah','jenazah','zakat','puasa','haji','jualbeli','riba','utang','sewa','syirkah','nikah','suamiistri','talak','anak','waris','keuangan','kerja','medis','digital','gayahidup','pakaian','bidah'];
+const THEME_COLOR={ibadah:'#0f7a4d',muamalah:'#b87d00',keluarga:'#b13f78',kontemporer:'#2b69ad',adab:'#6a4aa1'};
+const SOON=[
+ {nama:'Fiqh Jinayah',icon:'⚖️',desc:'Hukum pidana Islam, disusun hati-hati dari penjelasan ulama sunnah.'},
+ {nama:'Fiqh Siyasiyah',icon:'🏛️',desc:'Hubungan rakyat dan pemimpin menurut Al-Qur\'an dan sunnah.'},
+ {nama:'Makanan & Minuman',icon:'🍽️',desc:'Halal haram makanan, sembelihan, dan adab makan.'}
+];
+const THEMES=[];
+(window.FIQH||[]).forEach(t=>{let x=THEMES.find(y=>y.id===t.id);if(!x){x={id:t.id,nama:t.nama,icon:t.icon,desc:t.desc,subs:[]};THEMES.push(x)}t.subs.forEach(s=>x.subs.push(s))});
+const ord=(arr,id)=>{const i=arr.indexOf(id);return i<0?99:i};
+THEMES.sort((a,b)=>ord(THEME_ORDER,a.id)-ord(THEME_ORDER,b.id));
+THEMES.forEach(t=>t.subs.sort((a,b)=>ord(SUB_ORDER,a.id)-ord(SUB_ORDER,b.id)));
+const DB=[];
+THEMES.forEach(t=>t.subs.forEach(s=>s.q.forEach(e=>{e.tema=t.id;e.sub=s.id;DB.push(e)})));
+
+/* ===== LOGIKA ===== */
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ').trim();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const STOP=new Set(['bagaimana','apakah','bolehkah','hukum','dalam','islam','yang','untuk','dengan','atau','sesuai','menurut','apa','kenapa','mengapa','adalah','dari','pada','tentang','sunnah','boleh','tidak','bisa','harus','wajib','haram','halal']);
+function search(q){
+  const n=norm(q); if(!n) return [];
+  const words=n.split(' ').filter(w=>w.length>2);
+  return DB.map(e=>{
+    let s=0;
+    const pn=' '+n+' ';
+    e.kw.forEach(k=>{ const nk=norm(k); if(!nk) return; if(pn.includes(' '+nk+' ')) s+=3; else if(nk.length>=5 && n.includes(nk)) s+=2; });
+    const tw=norm(e.title).split(' ');
+    words.forEach(w=>{ if(w.length>3 && !STOP.has(w) && tw.includes(w)) s+=1; });
+    return {e,s};
+  }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+}
+
+function links(term){
+  const t=encodeURIComponent(term);
+  return `<a target="_blank" rel="noopener" href="https://rumaysho.com/?s=${t}">Rumaysho.com</a>
+  <a target="_blank" rel="noopener" href="https://muslim.or.id/?s=${t}">Muslim.or.id</a>
+  <a target="_blank" rel="noopener" href="https://www.google.com/search?q=site:almanhaj.or.id+${t}">Almanhaj.or.id</a>
+  <a target="_blank" rel="noopener" href="https://www.google.com/search?q=site:muslimah.or.id+${t}">Muslimah.or.id</a>
+  <a target="_blank" rel="noopener" href="https://www.google.com/search?q=site:konsultasisyariah.com+${t}">Konsultasi Syariah</a>`;
+}
+
+function render(res,q){
+  const box=$('answer');
+  if(!res.length){
+    box.innerHTML=`<div class="none"><h2>🤲 Mohon maaf, belum ada jawaban terverifikasi</h2>
+    <p>Pertanyaan "<b>${esc(q)}</b>" belum ada di basis data kami, dan kami tidak ingin menjawab tanpa dalil yang jelas dan sumber yang dapat dipertanggungjawabkan.<br>Silakan cari di rujukan-rujukan terpercaya berikut, atau tanyakan kepada ustadz ahlus sunnah di sekitar Anda:</p>
+    <div class="links" style="justify-content:center">${links(q)}</div></div>`;
+  }else{
+    const e=res[0].e;
+    const dal=e.dalil.map(d=>`<div class="dalil"><span class="tag ${d.t==='h'?'h':''}">${d.t==='h'?'HADITS':'AL-QUR\'AN'}</span>${d.ar?`<div class="ar">${d.ar}</div>`:''}<div class="tr">${esc(d.id)}</div><div class="ref">📚 ${esc(d.ref)}</div></div>`).join('');
+    const relE=res.length>1?res.slice(1,4).map(x=>x.e):DB.filter(x=>x.sub===e.sub&&x.id!==e.id).slice(0,4);
+    const rel=relE.map(x=>`<button class="chip" data-id="${x.id}">${esc(x.title)}</button>`).join('');
+    box.innerHTML=`<div class="ans">
+      <div class="ans-h"><small>Jawaban</small><h2>${esc(e.title)}</h2></div>
+      <div class="ans-b">
+        <div class="short">${e.short}</div>
+        ${e.cek?'<div class="aiwarn">⚠️ Sebagian rujukan atau nomor hadits pada jawaban ini <b>perlu dicek ulang</b> ke kitab asli atau Dorar.net sebelum dijadikan pegangan.</div>':''}
+        <div class="lbl">📖 Dalil</div>${dal}
+        <div class="lbl">💡 Penjelasan</div><ul class="pts">${e.rinci.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+        <div class="lbl">⚖️ Perbedaan Pendapat & Adab</div><div class="khilaf">${esc(e.khilaf)}</div>
+        <div class="lbl">🔎 Rujukan Lanjutan</div>
+        <p style="font-size:.85rem;margin-bottom:8px">Kitab: ${e.buku.map(esc).join(' • ')}</p>
+        <div class="links">${links(e.cari)}</div>
+        ${rel?`<div class="rel"><div class="lbl">Pertanyaan Terkait</div><div class="chips">${rel}</div></div>`:''}
+        <div class="warn">⚠️ Ini rujukan awal, bukan fatwa. Cek ulang nomor hadits dan penilaiannya di kitab asli atau Dorar.net. Wallahu a'lam bish shawab.</div>
+      </div></div>`;
+  }
+  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>showId(b.dataset.id));
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function showId(id){const e=DB.find(x=>x.id===id);if(!e)return;nav={t:e.tema,s:e.sub};renderBrowse();$('q').value=e.title;render([{e,s:99}],e.title)}
+function ask(force){
+  const q=$('q').value.trim();if(!q)return $('q').focus();
+  const res=search(q);
+  if(!force && res.length){
+    render(res,q);
+    const tmp=document.createElement('div');tmp.innerHTML=res[0].e.short;
+    history.push({role:'user',content:q},{role:'assistant',content:tmp.textContent});
+    if(history.length>12)history=history.slice(-12);
+  }else streamAI(q);
+}
+
+$('go').onclick=()=>ask(false);
+$('goai').onclick=()=>ask(true);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+/* ===== JELAJAH TEMA ===== */
+let nav={t:null,s:null};
+const tcol=id=>THEME_COLOR[id]||'#0f7a4d';
+const cntQ=t=>t.subs.reduce((a,s)=>a+s.q.length,0);
+function renderBrowse(){
+  const b=$('browse');let h='';
+  if(!nav.t){
+    h='<div class="tcards">'+THEMES.map(t=>`<button class="tcard" data-t="${t.id}" style="--tc:${tcol(t.id)}"><div class="top">${t.icon}</div><div class="bd"><h3>${esc(t.nama)}</h3><p>${esc(t.desc)}</p><div class="meta">${t.subs.length} sub tema · ${cntQ(t)} pertanyaan</div></div></button>`).join('')+
+      SOON.map(t=>`<div class="tcard soon" style="--tc:#8a8a7a"><div class="top">${t.icon}</div><div class="bd"><h3>${esc(t.nama)}</h3><p>${esc(t.desc)}</p><div class="meta">Segera hadir</div></div></div>`).join('')+'</div>';
+  }else{
+    const t=THEMES.find(x=>x.id===nav.t);
+    const sub=nav.s?t.subs.find(x=>x.id===nav.s):null;
+    const bc=`<div class="bc"><button data-nav="home">🏠 Semua Tema</button> › `+(sub?`<button data-t="${t.id}">${esc(t.nama)}</button> › <b>${esc(sub.nama)}</b>`:`<b>${esc(t.nama)}</b>`)+'</div>';
+    if(!sub){
+      h=bc+'<div class="tcards">'+t.subs.map(s=>`<button class="tcard" data-t="${t.id}" data-s="${s.id}" style="--tc:${tcol(t.id)}"><div class="top">${s.icon}</div><div class="bd"><h3>${esc(s.nama)}</h3><p>${esc(s.desc)}</p><div class="meta">${s.q.length} pertanyaan</div></div></button>`).join('')+'</div>';
+    }else{
+      h=bc+`<div class="qlist" style="--tc:${tcol(t.id)}">`+sub.q.map(e=>`<button class="qitem" data-id="${e.id}"><span>${esc(e.title)}</span>${e.cek?'<span class="ck">⚠️ cek ulang</span>':''}</button>`).join('')+'</div>';
+    }
+  }
+  b.innerHTML=h;
+}
+$('browse').addEventListener('click',ev=>{
+  const el=ev.target.closest('[data-nav],[data-t],[data-id]');if(!el)return;
+  if(el.dataset.nav==='home'){nav={t:null,s:null};renderBrowse();return}
+  if(el.dataset.id){showId(el.dataset.id);return}
+  nav={t:el.dataset.t,s:el.dataset.s||null};renderBrowse();
+  $('browse-title').scrollIntoView({behavior:'smooth',block:'start'});
+});
+const sug=['qunut','tahlilan','niat','jenggot','riba','tarawih','musik','merokok'];
+$('chips').innerHTML=sug.map(k=>{const e=DB.find(x=>x.kw.includes(k));return e?`<button class="chip" data-id="${e.id}">${esc(e.title)}</button>`:''}).join('');
+$('chips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>showId(b.dataset.id));
+$('cnt').textContent='📚 '+DB.length+' pertanyaan · '+THEMES.length+' tema';
+renderBrowse();
+
+/* ===== AI LIVE (streaming) ===== */
+let history=[];let busy=false;
+function mdToHtml(t){
+  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
+  let out='',inList=false;const close=()=>{if(inList){out+='</ul>';inList=false}};
+  for(const raw of esc(t).split('\n')){
+    const l=raw.trim();
+    if(!l){close();continue}
+    if(/[؀-ۿ]/.test(l)&&!/[A-Za-z]{4,}/.test(l)){close();out+='<div class="ar">'+l+'</div>';continue}
+    let m;
+    if(m=l.match(/^#{1,4}\s+(.*)/)){close();out+='<div class="lbl">'+inl(m[1])+'</div>';continue}
+    if(m=l.match(/^[-*•]\s+(.*)/)){if(!inList){out+='<ul class="pts">';inList=true}out+='<li>'+inl(m[1])+'</li>';continue}
+    if(m=l.match(/^&gt;\s?(.*)/)){close();out+='<div class="dalil">'+inl(m[1])+'</div>';continue}
+    close();out+='<p>'+inl(l)+'</p>';
+  }
+  close();return out;
+}
+async function streamAI(q){
+  if(busy)return;busy=true;
+  $('go').disabled=$('goai').disabled=true;
+  const box=$('answer');
+  box.innerHTML='<div class="ans"><div class="ans-h"><small>🤖 Dijawab AI</small><h2>'+esc(q)+'</h2></div><div class="ans-b">'+
+    '<div class="aiwarn">Jawaban ini disusun oleh AI dan <b>belum diverifikasi ulama</b>. Mohon cek ulang dalil dan nomor haditsnya pada kitab atau sumber di bawah.</div>'+
+    '<div id="aibody" class="aibody"><span class="dots">Sedang menyusun jawaban dari dalil...</span></div>'+
+    '<div class="lbl">🔎 Cek Rujukan</div><div class="links">'+links(q)+'</div>'+
+    '<div class="warn">⚠️ Ini rujukan awal, bukan fatwa. Untuk masalah pribadi, tanyakan kepada ustadz ahlus sunnah. Wallahu a\'lam.</div></div></div>';
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+  const body=$('aibody');let text='';
+  try{
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:history.slice(-6)})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('Terjadi kesalahan ('+r.status+')'))}
+    const reader=r.body.getReader();const dec=new TextDecoder();let buf='';
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;
+      while((i=buf.indexOf('\n\n'))>=0){
+        const ev=buf.slice(0,i);buf=buf.slice(i+2);
+        if(!ev.startsWith('data:'))continue;
+        const d=ev.slice(5).trim();if(d==='[DONE]')continue;
+        let j;try{j=JSON.parse(d)}catch(e){continue}
+        if(j.error)throw new Error(j.error);
+        if(j.t){text+=j.t;body.innerHTML=mdToHtml(text)}
+      }
+    }
+    if(text.trim()){history.push({role:'user',content:q},{role:'assistant',content:text});if(history.length>12)history=history.slice(-12)}
+    else body.innerHTML='<p>Tidak ada jawaban yang diterima. Silakan coba lagi.</p>';
+  }catch(e){
+    body.innerHTML='<p style="color:var(--danger)">⚠️ '+esc(e.message||'Gagal terhubung ke server.')+'</p>';
+  }
+  busy=false;$('go').disabled=$('goai').disabled=false;
+}
+</script>
+</body>
+</html>
