@@ -102,6 +102,20 @@ ul.pts li{margin-bottom:6px}
 .dots{color:var(--muted);font-style:italic;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.4}}
 .hint{font-size:.78rem;color:var(--muted);margin-top:10px}
+/* AI-STREAM & SARAN */
+.inwrap{flex:1;min-width:200px;position:relative}
+.inwrap input{width:100%}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:2px solid #f3dfa0;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.14);z-index:20;overflow:hidden}
+.sugg[hidden]{display:none}
+.sugg button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f1ead2;padding:11px 14px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer}
+.sugg button:last-child{border-bottom:0}
+.sugg button:hover,.sugg button.on{background:var(--green-l)}
+.sugg small{display:block;color:var(--muted);font-size:.72rem}
+.aibody .short{margin-bottom:6px}
+.wal{font-style:italic;color:var(--muted);font-size:.85rem;margin-top:12px}
+.err{color:var(--danger);font-size:.9rem;margin-top:10px}
+.cut{color:#9a6a00;font-size:.82rem;margin-top:10px}
+.caret::after{content:"▍";color:var(--green);animation:blink 1s infinite;margin-left:2px}
 /* BROWSE */
 .bc{font-size:.88rem;margin-bottom:14px;color:var(--muted)}
 .bc button{background:none;border:0;color:var(--green-d);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
@@ -149,7 +163,7 @@ footer b{color:#ffe08a}
   <section class="ask" id="ask">
     <h2>🕌 Apa yang ingin Anda tanyakan?</h2>
     <div class="row">
-      <input id="q" type="text" placeholder="Contoh: Bagaimana hukum qunut Subuh?" autocomplete="off">
+      <div class="inwrap"><input id="q" type="text" placeholder="Contoh: Bagaimana hukum qunut Subuh?" autocomplete="off" aria-autocomplete="list"><div class="sugg" id="sugg" hidden></div></div>
       <button class="btn" id="go">Cari Jawaban</button>
       <button class="btn ai" id="goai" title="Tanyakan langsung ke AI">🤖 Tanya AI</button>
     </div>
@@ -213,20 +227,67 @@ const $=id=>document.getElementById(id);
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9\s']/g,' ').replace(/\s+/g,' ').trim();
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const STOP=new Set(['bagaimana','apakah','bolehkah','hukum','dalam','islam','yang','untuk','dengan','atau','sesuai','menurut','apa','kenapa','mengapa','adalah','dari','pada','tentang','sunnah','boleh','tidak','bisa','harus','wajib','haram','halal']);
-function search(q){
-  const n=norm(q); if(!n) return [];
-  const words=n.split(' ').filter(w=>w.length>2);
-  return DB.map(e=>{
-    let s=0;
-    const pn=' '+n+' ';
-    e.kw.forEach(k=>{ const nk=norm(k); if(!nk) return; if(pn.includes(' '+nk+' ')) s+=3; else if(nk.length>=5 && n.includes(nk)) s+=2; });
-    const tw=norm(e.title).split(' ');
-    words.forEach(w=>{ if(w.length>3 && !STOP.has(w) && tw.includes(w)) s+=1; });
-    return {e,s};
-  }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+/* ===== PENCARIAN LOKAL PINTAR (0 detik, tanpa AI) ===== */
+const STOP=new Set(['bagaimana','bagaimanakah','apakah','apa','bolehkah','boleh','hukum','hukumnya','dalam','islam','yang','untuk','dengan','atau','sesuai','menurut','kenapa','mengapa','adalah','dari','pada','tentang','sunnah','tidak','bisa','harus','apabila','kalau','jika','kah','itu','ini','saya','kita','kami','ada','dan','di','ke','si','lah','sih','dong','nih','tolong','jelaskan','gimana','gmn','kapan','dimana','siapa','berapa','sebaiknya','sebenarnya','secara','agar','supaya','karena','sebab','oleh','para','akan','sudah','belum','masih','pernah','lebih','sangat','saja','hanya','juga','pun','mau','ingin','tanya','tanyakan','nanya','dengan','bagi','orang','seperti','termasuk','jadi','bila','gak','ga','nggak','enggak','engga','ngga','yg','dgn','utk','aja','doang','banget','bener','benar','kok','deh','ya','yah','lho','gitu','gini','trus','terus','udah','dah','lg','pake','dong','bgmn','sbg','tp','tapi','gimana','kenapa','emang','emangnya']);
+const VARIAN={sholat:'shalat',solat:'shalat',salat:'shalat',sembahyang:'shalat',sholatnya:'shalat',wudu:'wudhu',wudlu:'wudhu',wuduk:'wudhu',berwudhu:'wudhu',taharah:'thaharah',tahara:'thaharah',bersuci:'thaharah',kunut:'qunut',kunuth:'qunut',qonut:'qunut',shaum:'puasa',shiyam:'puasa',siyam:'puasa',poso:'puasa',berpuasa:'puasa',zakah:'zakat',jakat:'zakat',umroh:'umrah',hajji:'haji',kawin:'nikah',menikah:'nikah',pernikahan:'nikah',perkawinan:'nikah',dinikahi:'nikah',menikahi:'nikah',cerai:'talak',perceraian:'talak',thalaq:'talak',thalak:'talak',warisan:'waris',faraidh:'waris',mewarisi:'waris',rokok:'rokok',merokok:'rokok',cigarette:'rokok',sigaret:'rokok',vapor:'vape',vaping:'vape',janggut:'jenggot',cingkrang:'isbal',tahlil:'tahlilan',yasinan:'tahlilan',maulud:'maulid',milad:'maulid',mayat:'jenazah',jenasah:'jenazah',janazah:'jenazah',haidh:'haid',menstruasi:'haid',mens:'haid',janabah:'junub',akikah:'aqiqah',tatto:'tato',tattoo:'tato',crypto:'kripto',bitcoin:'kripto',imunisasi:'vaksin',christmas:'natal',cicilan:'kredit',angsuran:'kredit',kpr:'kredit',gadai:'rahn',judi:'maisir',kentut:'kentut',hp:'ponsel',handphone:'ponsel',gawai:'ponsel',foto:'foto',selfie:'selfie',ghibah:'ghibah',gosip:'ghibah',nyanyi:'musik',lagu:'musik',menyanyi:'musik',bernyanyi:'musik'};
+const tok=x=>norm(x).replace(/'/g,'');
+function stem(w){
+  if(w.length<6)return w;
+  let x=w;
+  for(const sfx of ['nya','lah','kah','pun']){if(x.length>5&&x.endsWith(sfx)){x=x.slice(0,-sfx.length);break}}
+  for(const sfx of ['kan','an']){if(x.length>5&&x.endsWith(sfx)){x=x.slice(0,-sfx.length);break}}
+  for(const pf of ['meng','meny','men','mem','peng','peny','pen','pem','per','ber','ter','me','pe','di','ke','se']){if(x.startsWith(pf)&&x.length-pf.length>=4){x=x.slice(pf.length);break}}
+  return x;
 }
-
+const forms=w=>{const v=VARIAN[w]||w;const st=stem(v);return st===v?[v]:[v,st]};
+const words=t=>tok(t).split(' ').filter(w=>w.length>1&&!STOP.has(w));
+const IDX=DB.map(e=>{
+  const f={kw:new Set(),title:new Set(),cari:new Set(),short:new Set()};
+  const add=(set,txt)=>words(txt).forEach(w=>forms(w).forEach(x=>set.add(x)));
+  e.kw.forEach(k=>add(f.kw,k));add(f.title,e.title);add(f.cari,e.cari);add(f.short,e.short.replace(/<[^>]+>/g,' '));
+  const phrases=e.kw.map(k=>words(k).map(w=>VARIAN[w]||w)).filter(p=>p.length>1);
+  return {e,f,phrases};
+});
+const DF=new Map();
+IDX.forEach(d=>{const all=new Set([...d.f.kw,...d.f.title,...d.f.cari,...d.f.short]);all.forEach(x=>DF.set(x,(DF.get(x)||0)+1))});
+function lev(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;
+    for(let j=1;j<=b.length;j++){const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));cur.push(v);if(v<mn)mn=v}
+    if(mn>max)return max+1;prev=cur}
+  return prev[b.length];
+}
+function fuzzy(w){                                   // toleransi salah ketik: "wudhuu", "qunuth", "riva"
+  if(w.length<4)return null;const max=w.length>=8?2:1;let best=null,bd=99,bdf=0;
+  for(const [v,df] of DF){const d=lev(w,v,max);if(d<=max&&(d<bd||(d===bd&&df>bdf))){best=v;bd=d;bdf=df}}
+  return best;
+}
+function smartSearch(q){
+  const qt=[...new Set(words(q))];
+  if(!qt.length)return {ranked:[],qt};
+  const res=qt.map(w=>{let fs=forms(w);if(!fs.some(x=>DF.has(x))){const c=fuzzy(w);if(c)fs=[c]}
+    const hit=fs.filter(x=>DF.has(x));const df=hit.length?Math.min(...hit.map(x=>DF.get(x))):0;
+    return {fs,idf:df?Math.log(1+IDX.length/df):0}});
+  const qset=new Set(res.flatMap(r=>r.fs));
+  const out=[];
+  for(const d of IDX){
+    let sc=0,core=0;
+    for(const r of res){
+      const k=r.fs.some(x=>d.f.kw.has(x)),t=r.fs.some(x=>d.f.title.has(x)),c=r.fs.some(x=>d.f.cari.has(x)),sh=r.fs.some(x=>d.f.short.has(x));
+      const w=(k?3:0)+(t?2:0)+(c?1.5:0)+(sh?.7:0);
+      if(w){sc+=r.idf*w;if(k||t||c)core++}
+    }
+    if(!sc)continue;
+    for(const ph of d.phrases){if(ph.every(x=>qset.has(x)))sc+=3}
+    const cov=core/qt.length;
+    out.push({e:d.e,score:sc*(.4+.6*cov),cov});
+  }
+  out.sort((a,b)=>b.score-a.score);
+  return {ranked:out,qt};
+}
+const isStrong=t=>t&&t.cov>=.6&&t.score>=6;
+function search(q){return smartSearch(q).ranked.map(x=>({e:x.e,s:x.score}))}
 function links(term){
   const t=encodeURIComponent(term);
   return `<a target="_blank" rel="noopener" href="https://rumaysho.com/?s=${t}">Rumaysho.com</a>
@@ -268,18 +329,42 @@ function render(res,q){
 function showId(id){const e=DB.find(x=>x.id===id);if(!e)return;nav={t:e.tema,s:e.sub};renderBrowse();$('q').value=e.title;render([{e,s:99}],e.title)}
 function ask(force){
   const q=$('q').value.trim();if(!q)return $('q').focus();
-  const res=search(q);
-  if(!force && res.length){
-    render(res,q);
-    const tmp=document.createElement('div');tmp.innerHTML=res[0].e.short;
+  hideSugg();
+  const r=smartSearch(q),top=r.ranked[0];
+  if(!force&&isStrong(top)){                          // cocok di database lokal: tampil 0 detik, tanpa AI
+    const keep=r.ranked.filter(x=>x.score>=Math.max(2.5,top.score*.2)).map(x=>({e:x.e,s:x.score}));
+    render(keep,q);
+    const tmp=document.createElement('div');tmp.innerHTML=top.e.short;
     history.push({role:'user',content:q},{role:'assistant',content:tmp.textContent});
     if(history.length>12)history=history.slice(-12);
-  }else streamAI(q);
+  }else streamAI(q,r.ranked.filter(x=>x.score>=3&&x.cov>=.5).slice(0,3).map(x=>x.e));
 }
 
 $('go').onclick=()=>ask(false);
 $('goai').onclick=()=>ask(true);
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+/* saran instan saat mengetik (dari database lokal) */
+let sgTimer=0,sgSel=-1;
+function hideSugg(){const b=$('sugg');b.hidden=true;b.innerHTML='';sgSel=-1}
+function showSugg(){
+  const q=$('q').value.trim();if(q.length<3)return hideSugg();
+  const r=smartSearch(q).ranked.filter(x=>x.score>=3&&x.cov>=.5).slice(0,5);
+  if(!r.length)return hideSugg();
+  const b=$('sugg');sgSel=-1;
+  b.innerHTML=r.map(x=>`<button type="button" data-id="${x.e.id}">${esc(x.e.title)}</button>`).join('');
+  b.hidden=false;
+}
+$('q').addEventListener('input',()=>{clearTimeout(sgTimer);sgTimer=setTimeout(showSugg,80)});
+$('q').addEventListener('keydown',e=>{
+  const bs=[...$('sugg').querySelectorAll('button')];
+  if(e.key==='ArrowDown'&&bs.length){e.preventDefault();sgSel=(sgSel+1)%bs.length}
+  else if(e.key==='ArrowUp'&&bs.length){e.preventDefault();sgSel=(sgSel-1+bs.length)%bs.length}
+  else if(e.key==='Escape'){hideSugg();return}
+  else if(e.key==='Enter'){if(sgSel>=0&&bs[sgSel]){e.preventDefault();showId(bs[sgSel].dataset.id);hideSugg()}else ask();return}
+  else return;
+  bs.forEach((b,i)=>b.classList.toggle('on',i===sgSel));
+});
+$('sugg').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){hideSugg();showId(b.dataset.id)}});
+document.addEventListener('click',e=>{if(!e.target.closest('.inwrap'))hideSugg()});
 /* ===== JELAJAH TEMA ===== */
 let nav={t:null,s:null};
 const tcol=id=>THEME_COLOR[id]||'#0f7a4d';
@@ -314,36 +399,68 @@ $('chips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>showId(b.datas
 $('cnt').textContent='📚 '+DB.length+' pertanyaan · '+THEMES.length+' tema';
 renderBrowse();
 
-/* ===== AI LIVE (streaming) ===== */
+/* ===== AI LIVE (streaming: teks muncul kata demi kata sejak detik pertama) ===== */
 let history=[];let busy=false;
-function mdToHtml(t){
-  const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
-  let out='',inList=false;const close=()=>{if(inList){out+='</ul>';inList=false}};
-  for(const raw of esc(t).split('\n')){
-    const l=raw.trim();
-    if(!l){close();continue}
-    if(/[؀-ۿ]/.test(l)&&!/[A-Za-z]{4,}/.test(l)){close();out+='<div class="ar">'+l+'</div>';continue}
-    let m;
-    if(m=l.match(/^#{1,4}\s+(.*)/)){close();out+='<div class="lbl">'+inl(m[1])+'</div>';continue}
-    if(m=l.match(/^[-*•]\s+(.*)/)){if(!inList){out+='<ul class="pts">';inList=true}out+='<li>'+inl(m[1])+'</li>';continue}
-    if(m=l.match(/^&gt;\s?(.*)/)){close();out+='<div class="dalil">'+inl(m[1])+'</div>';continue}
-    close();out+='<p>'+inl(l)+'</p>';
-  }
-  close();return out;
+const AIC_KEY='fiqh_ai_cache_v1';
+let AIC={};try{AIC=JSON.parse(localStorage.getItem(AIC_KEY)||'{}')}catch(e){AIC={}}
+function aicSave(k,v){try{AIC[k]=v;const ks=Object.keys(AIC);if(ks.length>40)delete AIC[ks[0]];localStorage.setItem(AIC_KEY,JSON.stringify(AIC))}catch(e){}}
+const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
+const isAr=l=>/[؀-ۿ]/.test(l)&&!/[A-Za-z]{3,}/.test(l);
+function dalilHtml(x){
+  if(isAr(x))return '<div class="dalil"><div class="ar">'+esc(x)+'</div></div>';
+  let ref='';const m=x.match(/\s*\(((?:HR|QS|Q\.S|Riwayat|Hadits)[^)]*)\)\.?\s*$/i);
+  if(m){ref=m[1];x=x.slice(0,m.index)}
+  return '<div class="dalil"><div class="tr">'+inl(x)+'</div>'+(ref?'<div class="ref">📚 '+esc(ref)+'</div>':'')+'</div>';
 }
-async function streamAI(q){
+/* Jawaban Ringkas dan Dalil tampil lebih dulu (urutan dari server), lalu Penjelasan, Perbedaan Pendapat, Rujukan */
+function renderAI(t){
+  const secs=[{h:'',lines:[]}];
+  for(const raw of t.split('\n')){
+    const m=raw.match(/^\s*#{1,4}\s*(.*)$/);
+    if(m){if(m[1].trim())secs.push({h:m[1].trim(),lines:[]});continue}
+    secs[secs.length-1].lines.push(raw);
+  }
+  let out='';
+  for(const sc of secs){
+    const k=sc.h.toLowerCase();
+    const items=sc.lines.map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);return m?m[1]:x});
+    const wal=items.filter(x=>/^wallahu/i.test(x)),body=items.filter(x=>!/^wallahu/i.test(x));
+    if(!k)body.forEach(x=>out+='<p>'+inl(x)+'</p>');
+    else if(k.includes('ringkas'))out+='<div class="lbl">✅ Jawaban Ringkas</div><div class="short">'+(body.map(inl).join(' ')||'…')+'</div>';
+    else if(k.includes('dalil')){out+='<div class="lbl">📖 Dalil</div>';body.forEach(x=>out+=dalilHtml(x))}
+    else if(k.includes('jelas'))out+='<div class="lbl">💡 Penjelasan</div><ul class="pts">'+body.map(x=>'<li>'+inl(x)+'</li>').join('')+'</ul>';
+    else if(k.includes('beda')||k.includes('khilaf'))out+='<div class="lbl">⚖️ Perbedaan Pendapat</div><div class="khilaf">'+body.map(inl).join(' ')+'</div>';
+    else if(k.includes('rujuk'))out+='<div class="lbl">🔎 Rujukan</div><p>'+body.map(inl).join(' • ')+'</p>';
+    else out+='<div class="lbl">'+inl(sc.h)+'</div>'+body.map(x=>'<p>'+inl(x)+'</p>').join('');
+    wal.forEach(x=>out+='<p class="wal">'+inl(x)+'</p>');
+  }
+  return out;
+}
+async function streamAI(q,sugg){
   if(busy)return;busy=true;
   $('go').disabled=$('goai').disabled=true;
   const box=$('answer');
   box.innerHTML='<div class="ans"><div class="ans-h"><small>🤖 Dijawab AI</small><h2>'+esc(q)+'</h2></div><div class="ans-b">'+
     '<div class="aiwarn">Jawaban ini disusun oleh AI dan <b>belum diverifikasi ulama</b>. Mohon cek ulang dalil dan nomor haditsnya pada kitab atau sumber di bawah.</div>'+
-    '<div id="aibody" class="aibody"><span class="dots">Sedang menyusun jawaban dari dalil...</span></div>'+
+    '<div id="aibody" class="aibody"><span class="dots">Menyusun jawaban...</span></div><div id="aisugg"></div>'+
     '<div class="lbl">🔎 Cek Rujukan</div><div class="links">'+links(q)+'</div>'+
     '<div class="warn">⚠️ Ini rujukan awal, bukan fatwa. Untuk masalah pribadi, tanyakan kepada ustadz ahlus sunnah. Wallahu a\'lam.</div></div></div>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
-  const body=$('aibody');let text='';
+  if(sugg&&sugg.length){
+    $('aisugg').innerHTML='<div class="lbl">📚 Ada di database terverifikasi</div><div class="chips">'+sugg.map(e=>'<button class="chip" data-id="'+e.id+'">'+esc(e.title)+'</button>').join('')+'</div>';
+    $('aisugg').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>showId(b.dataset.id));
+  }
+  const body=$('aibody'),key=norm(q);let text='',err='',cut=false,raf=0,first=false;
+  const finish=()=>{busy=false;$('go').disabled=$('goai').disabled=false};
+  if(AIC[key]){                                           // pertanyaan yang pernah dijawab: tampil instan
+    text=AIC[key];body.innerHTML=renderAI(text)+'<p class="hint">⚡ Ditampilkan instan dari jawaban sebelumnya di perangkat ini.</p>';
+    history.push({role:'user',content:q},{role:'assistant',content:text});if(history.length>12)history=history.slice(-12);
+    return finish();
+  }
+  const ac=new AbortController();const wd=setTimeout(()=>ac.abort(),20000);
+  const paint=()=>{raf=0;body.innerHTML=renderAI(text);const l=body.lastElementChild;if(l)l.classList.add('caret')};
   try{
-    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:history.slice(-6)})});
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:history.slice(-4)}),signal:ac.signal});
     if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('Terjadi kesalahan ('+r.status+')'))}
     const reader=r.body.getReader();const dec=new TextDecoder();let buf='';
     while(true){
@@ -356,15 +473,19 @@ async function streamAI(q){
         const d=ev.slice(5).trim();if(d==='[DONE]')continue;
         let j;try{j=JSON.parse(d)}catch(e){continue}
         if(j.error)throw new Error(j.error);
-        if(j.t){text+=j.t;body.innerHTML=mdToHtml(text)}
+        if(j.cut)cut=true;
+        if(j.t){if(!first){first=true;clearTimeout(wd)}text+=j.t;if(!raf)raf=requestAnimationFrame(paint)}
       }
     }
-    if(text.trim()){history.push({role:'user',content:q},{role:'assistant',content:text});if(history.length>12)history=history.slice(-12)}
-    else body.innerHTML='<p>Tidak ada jawaban yang diterima. Silakan coba lagi.</p>';
-  }catch(e){
-    body.innerHTML='<p style="color:var(--danger)">⚠️ '+esc(e.message||'Gagal terhubung ke server.')+'</p>';
-  }
-  busy=false;$('go').disabled=$('goai').disabled=false;
+  }catch(e){err=e.name==='AbortError'?'Server terlalu lama merespons. Silakan coba lagi.':(e.message||'Gagal terhubung ke server.')}
+  clearTimeout(wd);if(raf)cancelAnimationFrame(raf);
+  if(text){body.innerHTML=renderAI(text)}
+  if(err&&!text)body.innerHTML='';
+  if(err)body.insertAdjacentHTML('beforeend','<p class="err">⚠️ '+esc(err)+'</p>');
+  else if(!text)body.innerHTML='<p>Tidak ada jawaban yang diterima. Silakan coba lagi.</p>';
+  if(cut)body.insertAdjacentHTML('beforeend','<p class="cut">⏱️ Jawaban dipotong karena batas waktu server. Ajukan pertanyaan yang lebih spesifik untuk jawaban lengkap.</p>');
+  if(text&&!err){history.push({role:'user',content:q},{role:'assistant',content:text});if(history.length>12)history=history.slice(-12);if(!cut)aicSave(key,text)}
+  finish();
 }
 </script>
 </body>
