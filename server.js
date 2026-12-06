@@ -7,21 +7,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /* ====== KONFIGURASI (environment variable) ====== */
 const ON_VERCEL = !!process.env.VERCEL;
 const API_KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.MODEL || 'gemini-2.5-flash';
 const GEMINI_BASE = process.env.GEMINI_BASE || 'https://generativelanguage.googleapis.com/v1beta';
 const PORT = Number(process.env.PORT || 3000);
 const RATE_LIMIT = Number(process.env.RATE_LIMIT || 10);           // maks pertanyaan per IP per jendela
 const RATE_WINDOW_MS = Number(process.env.RATE_WINDOW_MIN || 60) * 60_000;
 const DAILY_CAP = Number(process.env.DAILY_CAP || 200);            // batas total pertanyaan AI per hari
 const MAX_OUT = Number(process.env.MAX_OUTPUT_TOKENS || 900);      // jawaban padat, cukup untuk ~200 kata
-// Batas total satu aliran jawaban. Di Vercel (Fluid compute, batas 300 dtk) dipakai 60 dtk. Isi 0 untuk mematikan.
-const MAX_STREAM_MS = Number(process.env.MAX_STREAM_MS ?? (ON_VERCEL ? 60000 : 0));
-// Jika Gemini belum mengirim teks sama sekali setelah sekian ms (default 18 dtk, sedikit di bawah pengaman 20 dtk di index.html),
-// hentikan dan kirim pesan galat yang jelas. Isi 0 untuk mematikan.
-const FIRST_TOKEN_MS = Number(process.env.FIRST_TOKEN_MS ?? 18000);
 const MAX_Q_LEN = 500;
 
-console.log('[config]', JSON.stringify({ model: MODEL, vercel: ON_VERCEL, maxStreamMs: MAX_STREAM_MS, firstTokenMs: FIRST_TOKEN_MS, maxOut: MAX_OUT, hasKey: !!API_KEY }));
+/* Daftar model berurutan. Jika model pertama sibuk (503/429/dll) atau diam, otomatis pindah ke model berikutnya.
+   Ubah urutan lewat env MODELS (dipisah koma), mis. MODELS=gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash
+   (env MODEL lama tetap dipakai sebagai model pertama bila MODELS tidak diisi). */
+const DEFAULT_CHAIN = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const MODELS = (process.env.MODELS ? process.env.MODELS.split(',')
+  : process.env.MODEL ? [process.env.MODEL, ...DEFAULT_CHAIN.filter(m => m !== process.env.MODEL)]
+  : DEFAULT_CHAIN).map(s => s.trim()).filter(Boolean);
+const FALLBACK_FIRST_MS = Number(process.env.FALLBACK_FIRST_MS ?? 5000);   // model belum kirim huruf pertama dalam 5 dtk -> pindah model
+// Batas total satu aliran jawaban. Di Vercel (Fluid compute, batas 300 dtk) dipakai 60 dtk. Isi 0 untuk mematikan.
+const MAX_STREAM_MS = Number(process.env.MAX_STREAM_MS ?? (ON_VERCEL ? 60000 : 0));
+// Batas keseluruhan menunggu huruf pertama dari SEMUA model (default 18 dtk, di bawah pengaman 20 dtk di index.html).
+const FIRST_TOKEN_MS = Number(process.env.FIRST_TOKEN_MS ?? 18000);
+
+console.log('[config]', JSON.stringify({ models: MODELS, vercel: ON_VERCEL, fallbackFirstMs: FALLBACK_FIRST_MS, firstTokenMs: FIRST_TOKEN_MS, maxStreamMs: MAX_STREAM_MS, maxOut: MAX_OUT, hasKey: !!API_KEY }));
 
 if (!API_KEY) {
   console.error('GEMINI_API_KEY belum diisi. Buat API key gratis di https://aistudio.google.com/apikey');
@@ -104,7 +111,7 @@ function cleanHistory(h) {
 const sse = (res, obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
 
 /* Ubah galat HTTP dari Gemini menjadi pesan yang spesifik (tidak pernah mengandung API key) */
-function explainGemini(status, raw) {
+function explainGemini(status, raw, model) {
   let g = {};
   try { g = JSON.parse(raw)?.error || {}; } catch { /* bukan JSON */ }
   const msg = String(g.message || raw || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -113,11 +120,15 @@ function explainGemini(status, raw) {
   if (/location/i.test(msg)) return `Gemini API tidak tersedia dari wilayah server ini. Ganti region fungsi Vercel. (HTTP ${status})`;
   if (status === 400) return `Permintaan ke Gemini ditolak: ${msg || 'tanpa keterangan'} (HTTP 400${st})`;
   if (status === 401 || status === 403) return `API key Gemini ditolak atau tidak punya izin. ${msg} (HTTP ${status}${st})`;
-  if (status === 404) return `Model "${MODEL}" tidak ditemukan di Gemini API. Periksa variabel MODEL. (HTTP 404)`;
+  if (status === 404) return `Model "${model}" tidak ditemukan di Gemini API. Periksa variabel MODELS. (HTTP 404)`;
   if (status === 429) return 'Kuota gratis Gemini habis atau terlalu banyak permintaan. Coba lagi beberapa saat lagi. (HTTP 429)';
   if (status >= 500) return `Server Gemini sedang sibuk atau bermasalah. Coba lagi sebentar lagi. (HTTP ${status}${st})`;
   return `Gemini mengembalikan galat HTTP ${status}: ${msg || 'tanpa keterangan'}`;
 }
+
+/* Galat yang dianggap sementara / khusus model -> pindah ke model berikutnya.
+   400/401/403 (kunci salah, permintaan salah, wilayah) sama untuk semua model -> langsung dihentikan. */
+const RETRYABLE = new Set([404, 408, 429, 500, 502, 503, 504]);
 
 app.post('/api/ask', limiter, async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
@@ -138,99 +149,141 @@ app.post('/api/ask', limiter, async (req, res) => {
   res.write(': ok\n\n');
 
   const t0 = Date.now();
-  const ac = new AbortController();
+  const ac = new AbortController();               // dibatalkan oleh: pengguna menutup halaman, batas total, atau batas huruf pertama
   let abortReason = null;                         // 'total' | 'first' | 'client'
   const abortWith = (why) => { if (!abortReason) abortReason = why; ac.abort(); };
   res.on('close', () => { if (!res.writableFinished) abortWith('client'); });
   const totalTimer = MAX_STREAM_MS > 0 ? setTimeout(() => abortWith('total'), MAX_STREAM_MS) : null;
-  let sent = false, blocked = false, finish = '', blockReason = '', chars = 0, msHeaders = 0, msFirst = 0, upstreamStatus = 0;
+  let sent = false, chars = 0, msFirst = 0, usedModel = '';
   const firstTimer = FIRST_TOKEN_MS > 0 ? setTimeout(() => { if (!sent) abortWith('first'); }, FIRST_TOKEN_MS) : null;
+  const attempts = [];
+
+  /* Satu percobaan ke satu model. Hasil: ok | fatal | retry | aborted.
+     Setelah huruf pertama terkirim, model TIDAK bisa diganti lagi (agar teks tidak dobel). */
+  async function tryModel(model, limitMs) {
+    const att = new AbortController();
+    const link = () => att.abort();
+    ac.signal.addEventListener('abort', link);
+    let gotText = false, slow = false, blocked = false, blockReason = '', finish = '';
+    const slowTimer = setTimeout(() => { if (!gotText) { slow = true; att.abort(); } }, limitMs);
+    try {
+      const generationConfig = { maxOutputTokens: MAX_OUT, temperature: 0.3 };
+      if (/gemini-2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };   // tanpa "berpikir" = mulai menjawab secepatnya
+
+      const url = `${GEMINI_BASE}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+      const post = (cfg) => fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': API_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, generationConfig: cfg }),
+        signal: att.signal
+      });
+
+      let upstream = await post(generationConfig);
+      let raw = '';
+      if (!upstream.ok) {
+        raw = await upstream.text().catch(() => '');
+        /* Jika thinkingConfig ditolak oleh model, ulangi sekali tanpa thinkingConfig */
+        if (upstream.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(raw)) {
+          console.warn('[gemini]', model, 'thinkingConfig ditolak, mengulang tanpa thinkingConfig:', raw.slice(0, 300));
+          delete generationConfig.thinkingConfig;
+          upstream = await post(generationConfig);
+          raw = upstream.ok ? '' : await upstream.text().catch(() => '');
+        }
+      }
+      if (!upstream.ok) {
+        console.error('[gemini]', model, 'galat', upstream.status, raw.slice(0, 400));
+        if (RETRYABLE.has(upstream.status)) return { kind: 'retry', status: upstream.status, why: `HTTP ${upstream.status}` };
+        return { kind: 'fatal', status: upstream.status, msg: explainGemini(upstream.status, raw, model) };
+      }
+
+      const handle = (ev) => {
+        const line = ev.split(/\r?\n/).find(l => l.startsWith('data:'));
+        if (!line) return;
+        let j; try { j = JSON.parse(line.slice(5).trim()); } catch { return; }
+        if (j.error) throw new Error(`Gemini: ${String(j.error.message || 'galat tanpa keterangan').slice(0, 200)}`);
+        if (j.promptFeedback?.blockReason) { blocked = true; blockReason = j.promptFeedback.blockReason; }
+        const cand = j.candidates?.[0];
+        const text = (cand?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
+        if (text) {
+          if (!gotText) { gotText = true; sent = true; usedModel = model; msFirst = Date.now() - t0; clearTimeout(slowTimer); }
+          chars += text.length; sse(res, { t: text });
+        }
+        if (cand?.finishReason) finish = cand.finishReason;
+        if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') blocked = true;
+      };
+
+      const reader = upstream.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let m;
+        while ((m = buf.match(/\r?\n\r?\n/))) {
+          const ev = buf.slice(0, m.index);
+          buf = buf.slice(m.index + m[0].length);
+          handle(ev);
+        }
+      }
+      if (buf.trim()) handle(buf);
+
+      if (!gotText) {
+        if (blocked) return { kind: 'fatal', status: 200, msg: `Pertanyaan diblokir oleh filter keamanan Gemini${blockReason ? ` (${blockReason})` : ''}. Silakan ubah redaksi pertanyaan.` };
+        console.error('[gemini]', model, 'tanpa teks', JSON.stringify({ finish }));
+        return { kind: 'retry', status: 200, why: `respons kosong${finish ? ` (${finish})` : ''}` };
+      }
+      return { kind: 'ok' };
+    } catch (err) {
+      if (gotText) throw err;                                                    // sudah ada teks: ditangani di luar (tidak bisa ganti model)
+      if (ac.signal.aborted) return { kind: 'aborted' };                         // pengguna pergi / batas total / batas huruf pertama
+      if (slow) return { kind: 'retry', status: 0, why: `belum ada huruf pertama dalam ${Math.round(limitMs / 1000)} dtk` };
+      return { kind: 'retry', status: 0, why: `koneksi: ${String(err?.message || err).slice(0, 100)}` };
+    } finally {
+      clearTimeout(slowTimer);
+      ac.signal.removeEventListener('abort', link);
+    }
+  }
 
   try {
-    const generationConfig = { maxOutputTokens: MAX_OUT, temperature: 0.3 };
-    if (/gemini-2\.5-flash/.test(MODEL)) generationConfig.thinkingConfig = { thinkingBudget: 0 };   // tanpa "berpikir" = mulai menjawab secepatnya
+    let outcome = null;
+    for (let i = 0; i < MODELS.length && !ac.signal.aborted; i++) {
+      const model = MODELS[i];
+      const last = i === MODELS.length - 1;
+      const elapsed = Date.now() - t0;
+      // model terakhir boleh memakai sisa waktu; model lain hanya FALLBACK_FIRST_MS
+      const limit = last ? Math.max(3000, (FIRST_TOKEN_MS > 0 ? FIRST_TOKEN_MS : 18000) - elapsed) : FALLBACK_FIRST_MS;
+      const r = await tryModel(model, limit);
+      attempts.push({ model, kind: r.kind, status: r.status, why: r.why });
+      if (r.kind !== 'retry') { outcome = r; break; }
+      console.warn('[fallback]', model, '->', r.why, last ? '(tidak ada model cadangan lagi)' : `-> beralih ke ${MODELS[i + 1]}`);
+    }
 
-    const url = `${GEMINI_BASE}/models/${encodeURIComponent(MODEL)}:streamGenerateContent?alt=sse`;
-    const post = (cfg) => fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': API_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, generationConfig: cfg }),
-      signal: ac.signal
-    });
-
-    let upstream = await post(generationConfig);
-    let raw = '';
-    if (!upstream.ok) {
-      raw = await upstream.text().catch(() => '');
-      /* Jika thinkingConfig ditolak oleh model/API, ulangi sekali tanpa thinkingConfig */
-      if (upstream.status === 400 && generationConfig.thinkingConfig && /thinking/i.test(raw)) {
-        console.warn('[gemini] thinkingConfig ditolak, mengulang tanpa thinkingConfig:', raw.slice(0, 300));
-        delete generationConfig.thinkingConfig;
-        upstream = await post(generationConfig);
-        raw = upstream.ok ? '' : await upstream.text().catch(() => '');
+    if (outcome?.kind === 'fatal') {
+      sse(res, { error: outcome.msg });
+    } else if (outcome?.kind === 'ok') {
+      /* selesai normal */
+    } else if (!sent && abortReason !== 'client') {
+      const ringkas = attempts.map(a => `${a.model.replace('gemini-', '')}: ${a.why || a.kind}`).join('; ');
+      if (abortReason === 'first' || abortReason === 'total') {
+        const detik = Math.round(((abortReason === 'first' ? FIRST_TOKEN_MS : MAX_STREAM_MS)) / 1000);
+        sse(res, { error: `Gemini belum mengirim jawaban setelah ${detik} detik. Coba lagi sebentar lagi. (${ringkas || 'tidak ada respons'})` });
+      } else if (attempts.length && attempts.every(a => a.status === 404)) {
+        sse(res, { error: `Tidak ada model Gemini yang ditemukan (${MODELS.join(', ')}). Periksa variabel MODELS. (HTTP 404)` });
+      } else {
+        sse(res, { error: `Semua model Gemini sedang sibuk atau tidak merespons. Coba lagi sebentar lagi. (${ringkas})` });
       }
-    }
-    upstreamStatus = upstream.status;
-    msHeaders = Date.now() - t0;
-
-    if (!upstream.ok) {
-      console.error('[gemini] galat', upstream.status, raw.slice(0, 500));
-      sse(res, { error: explainGemini(upstream.status, raw) });
-      return;
-    }
-
-    const handle = (ev) => {
-      const line = ev.split(/\r?\n/).find(l => l.startsWith('data:'));
-      if (!line) return;
-      let j; try { j = JSON.parse(line.slice(5).trim()); } catch { return; }
-      if (j.error) { throw new Error(`Gemini: ${String(j.error.message || 'galat tanpa keterangan').slice(0, 200)}`); }
-      if (j.promptFeedback?.blockReason) { blocked = true; blockReason = j.promptFeedback.blockReason; }
-      const cand = j.candidates?.[0];
-      const text = (cand?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
-      if (text) { if (!sent) msFirst = Date.now() - t0; sent = true; chars += text.length; sse(res, { t: text }); }
-      if (cand?.finishReason) finish = cand.finishReason;
-      if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') blocked = true;
-    };
-
-    const reader = upstream.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '';
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let m;
-      while ((m = buf.match(/\r?\n\r?\n/))) {
-        const ev = buf.slice(0, m.index);
-        buf = buf.slice(m.index + m[0].length);
-        handle(ev);
-      }
-    }
-    if (buf.trim()) handle(buf);
-
-    if (!sent) {
-      const why = blocked
-        ? `Pertanyaan diblokir oleh filter keamanan Gemini${blockReason ? ` (${blockReason})` : ''}.`
-        : finish && finish !== 'STOP'
-          ? `Gemini menghentikan jawaban tanpa isi (alasan: ${finish}).`
-          : 'Gemini mengirim respons kosong.';
-      console.error('[gemini] tanpa teks', JSON.stringify({ finish, blockReason }));
-      sse(res, { error: `${why} Silakan coba lagi atau ubah redaksi pertanyaan.` });
     }
   } catch (err) {
-    if (abortReason === 'total' || abortReason === 'first') {
-      if (sent) sse(res, { cut: true });          // sudah ada teks yang tampil: tandai terpotong
-      else {
-        const detik = Math.round((abortReason === 'first' ? FIRST_TOKEN_MS : MAX_STREAM_MS) / 1000);
-        sse(res, { error: `Gemini belum mengirim jawaban setelah ${detik} detik${upstreamStatus ? '' : ' (tidak ada respons sama sekali dari Gemini)'}. Coba lagi sebentar lagi.` });
-      }
-    } else if (abortReason !== 'client') {
-      console.error('[gemini] galat koneksi/aliran:', err);
-      if (!res.writableEnded) sse(res, { error: /^Gemini:/.test(err?.message || '') ? `Gemini mengirim galat saat menjawab. ${String(err.message).slice(8, 200)}` : `Koneksi ke Gemini gagal: ${String(err?.message || err).slice(0, 160)}` });
+    /* galat setelah teks sudah mulai tampil */
+    if (abortReason === 'total') { if (!res.writableEnded) sse(res, { cut: true }); }
+    else if (abortReason !== 'client') {
+      console.error('[gemini] galat saat streaming:', err);
+      if (!res.writableEnded) sse(res, { error: /^Gemini:/.test(err?.message || '') ? `Gemini mengirim galat saat menjawab. ${String(err.message).slice(8, 200)}` : `Koneksi ke Gemini terputus: ${String(err?.message || err).slice(0, 160)}` });
     }
   } finally {
     clearTimeout(totalTimer); clearTimeout(firstTimer);
-    console.log('[ask]', JSON.stringify({ ok: sent, status: upstreamStatus, msHeaders, msFirstText: msFirst, msTotal: Date.now() - t0, chars, finish, abort: abortReason, model: MODEL }));
+    console.log('[ask]', JSON.stringify({ ok: sent, model: usedModel || null, msFirstText: msFirst, msTotal: Date.now() - t0, chars, abort: abortReason, attempts: attempts.map(a => `${a.model.replace('gemini-', '')}:${a.kind}${a.why ? '(' + a.why + ')' : ''}`) }));
     if (!res.writableEnded) { res.write('data: [DONE]\n\n'); res.end(); }
   }
 });
@@ -238,7 +291,7 @@ app.post('/api/ask', limiter, async (req, res) => {
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 
 if (!ON_VERCEL) {
-  app.listen(PORT, () => console.log(`Tanya Fiqh Sunnah berjalan di http://localhost:${PORT} (model: ${MODEL})`));
+  app.listen(PORT, () => console.log(`Tanya Fiqh Sunnah berjalan di http://localhost:${PORT} (model: ${MODELS.join(' > ')})`));
 }
 
 export default app;   // dibutuhkan Vercel
